@@ -1,6 +1,6 @@
 # Project handover
 
-Last updated: 23 November 2026.
+Last updated: 29 November 2026.
 
 ## Working across computers
 
@@ -13,6 +13,25 @@ Git transfers tracked files after commit, push and pull. It does not transfer
 Python environments, external scientific images or ignored local results.
 The handover and instruction files have been created locally; their creation
 does not mean they have been committed or pushed.
+
+## Pension Simulator widget warning — 29 November 2026
+
+`Pension_Simulator/app.py` now initializes Ann's contribution mode and other
+default-checked controls through session state. The projection and gift year
+controls use the same approach for Evelyn presets. Streamlit was logging a full
+stack when Ann's checkbox received a default alongside session state.
+`Pension_Simulator/tests/test_app.py` verifies startup and preset switching
+produce no duplicate-widget-default warning. The 17 app and results-manager
+tests passed, and the updated warning regression passed separately.
+
+The stochastic controls now use the calibrated historical standard deviation
+shown in the Custom caption when switching back from a zero-volatility run.
+Stochastic inputs at zero display a warning and a button to restore that
+standard deviation alone. Completed stochastic runs at zero identify their
+volatility below the Run button. AppTest verified the default matches the
+source and that ten paths diverge in year two after restoring volatility.
+The app/results-manager suite passed (17 tests), and three volatility tests
+passed after the final change to match the historical value exactly.
 
 ## Repository maintenance ZIP reconciliation - 23 November 2026
 
@@ -70,6 +89,26 @@ remain in the repository; the full current storage guide is
 `Euclid/Codex Documentation/Git_Storage_Guide.md`.
 
 ## Active project: Euclid foreground masking and bar analysis
+
+RPA wording revised on 28 November 2026 in research
+`Research Programme Approval/Gordon Bowser RPA v2 - masking objective revised.docx`.
+Objective 4 now proposes automated MER segmentation screening at survey scale,
+pilot tests of SEP and MTObjects with contaminant injection, and acceptance
+criteria based on residual contamination, bar coverage and shoulder recovery.
+Original proposal retained. Verified the edit is confined to the masking
+paragraph and visually checked page 11 from a Word PDF export.
+Follow-up clean copy `Research Programme Approval/Gordon Bowser RPA v2 - research plan updated.docx`
+updates the page 16 Gantt chart for automated masking and profiles, the masking
+pilot, and mask/profile quality checks. Accepted the existing timeline replacement
+revision and retained the schedule dates. Verified the rendered page 16 in Word.
+Reviewed the three embedded Mark Norris comments and his email against the
+user-named `Gordon Bowser RPA v2.docx`. One-page response in research
+`Research Programme Approval/RPA response to Mark Norris.docx` records all six
+items and page evidence. The three embedded comments are addressed in Objective
+1. Figure 1 lacks a separate non-shouldered comparison, and Section 2 could
+align its resolution wording more explicitly with RQ2's stretch status.
+Visually verified both proposal figures and the response document from Word
+exports. No proposal edits made during this review.
 
 Code and user instructions: `Euclid/masking_review/README.md`.
 Launch: `Euclid/masking_review/Start Euclid Masking.cmd`.
@@ -158,6 +197,37 @@ Their existing bar-aligned outputs used Spitzer geometry, so they cannot
 independently validate agreement in ellipticity or PA. Fit the observed images
 independently in each band before comparing geometry; account for different PSFs,
 apertures and wavelengths when comparing profiles.
+
+## Peak & Shoulders Spitzer–Euclid comparisons — 28 November 2026
+
+- Descrambled the Erwin and Debattista bar-profile files for the 182-galaxy
+  Erwin et al. (2023) S4G sample. There are 55 secure P+Sh calls from both
+  classifiers, six secure calls from just one, and four tentative-only calls.
+- Live ESA MER SCIENCE mosaic centre checks in `dr1.mosaic_product`
+  (DR1_R1/DR1_R2) and `q1.mosaic_product` (Q1_R1) passed positive controls.
+  Six secure galaxies match DR1_R2 in H and VIS: NGC0986, NGC1291, NGC1350,
+  NGC1640, NGC1808 and NGC4133. No candidates match Q1 in either band.
+- Research output root: `Euclid/comparisons/spitzer_peak_shoulders` under
+  the desktop Dropbox research folder. The candidate CSV, both queries
+  and archive responses are saved there. FITS cutouts and comparison PNGs
+  belong to the `fits` and `png` subfolders respectively.
+- All six final PNGs use DR1_R2 VIS. H cutouts had streaks across the bar or
+  missing coverage at the nucleus. VIS mosaic seams remain, most visibly in
+  NGC1291, and the Spitzer images of NGC1640 and NGC1808 show detector lines.
+  Used ESA cutouts for NGC0986, NGC1640 and NGC4133 and bounded IRSA cloud
+  reads for NGC1291, NGC1350 and NGC1808. The final `comparison_manifest.csv`
+  records the input FITS, filter, tile, field width, output PNG and limitations.
+- Matched angular field and north-up/east-left orientation within each pair
+  using FITS WCS. Applied the existing `Galaxy_image_remote.py` PixInsight-style
+  AutoSTF (shadows -2.8, target 0.25) separately to each panel. Visually checked
+  all six PNGs and verified 2125 × 1216 pixels at 300 dpi, 12 pt Calibri, and
+  at least 99.88% finite pixels per panel. Place at 180 mm wide on A4 portrait.
+- Added six three-panel variants under `png_three_panel` in the same research
+  folder, with galaxy-name titles and Spitzer 3.6um, Euclid (H), and Euclid (VIS)
+  labels. The `three_panel_manifest.csv` records all three input FITS and the
+  common field width. Reused the same WCS alignment and AutoSTF, retaining the
+  visible archive artifacts. Visually checked all six files and verified
+  2125 × 862 pixels at 300 dpi with 12 pt Calibri at 180 mm placement width.
 
 ## Next steps
 
@@ -450,7 +520,28 @@ Twelve more source/result files moved with matching hashes before path edits:
   documentation/compute_toy_batch_comparison.py, dates support association;
   original command/configuration not recovered. Results not regenerated.
 - Erwin_s4g_image_downloader/geometry_output/previews: NGC0986 PNG figure labels
-  match plot_s4g_isophote_axes.py; exact PNG-render command unverified.
+  match plot_s4g_isophote_axes.py. On 28 November 2026, visually confirmed
+  that the existing PNG shows the bar minor axis in both panels, as requested.
+  The matching per-galaxy PDF filename exists in research
+  `Erwin/isophote_output/individual/NGC0986_isophote_axes.pdf`.
+  Exact PNG-render command remains unverified.
+  Revised presentation PNG in research
+  `Erwin/isophote_output/previews/NGC0986_peak_and_shoulders_bar.png`.
+  Rendered via `plot_s4g_isophote_axes.py` from the manifest and local FITS.
+  Verified 12 pt Calibri on visible text, bold title, tightened left margin,
+  both axes, and log-scale ticks displayed as decimals. Visually checked the
+  1456 × 685 PNG at 150 dpi. The renderer and original preview were preserved.
+  For A4 placement use `NGC0986_peak_and_shoulders_bar_A4_180mm.png` in the
+  same research folder. Visually checked 2125 × 1095 pixels at 300 dpi.
+  Text is rendered at 12 pt Calibri for a placement width of 180 mm.
+  Matching non-shouldered example `NGC0701_bar_without_shoulders_A4_180mm.png`
+  in the same research previews folder. Compared against the original
+  per-galaxy PDF and visually verified the 2125 × 1095, 300 dpi render with
+  both axes and 12 pt Calibri. The local comparison table records zero
+  human shoulder votes for NGC0701.
+  User-selected title variant `NGC0701_exponential_profile_A4_180mm.png`
+  uses Debattista's exponential classification (Erwin's entry is tentative
+  flat-top). Verified the exact bold title and the matching 300 dpi layout.
 - Erwin_barprofiles_paper_GB_working_copy/data/reference_imports/parent_disc_sample_export.txt:
   preserves oddly named root table export. Content identifies Erwin parent-disc
   sample, creator unknown. Canonical s4gbars_table.dat was not replaced.

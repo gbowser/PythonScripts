@@ -116,7 +116,10 @@ def test_custom_return_defaults_and_reapply_historical_estimates():
     assert abs(std().value-source['std_y']*100) < 1e-8
 
 
-def test_custom_restores_historical_returns_after_cpi_only_preset():
+def test_custom_restores_historical_returns_after_cpi_only_preset(caplog, monkeypatch):
+    from streamlit.elements.lib import policies
+
+    monkeypatch.setattr(policies, '_shown_default_value_warning', False)
     app = AppTest.from_file(str(Path(__file__).resolve().parents[1]/"app.py"), default_timeout=60).run()
     historical_mean = next(w for w in app.number_input if w.label == 'Base case and first-year y (%)').value
     historical_std = next(w for w in app.number_input if w.label == 'Annual standard deviation of y (%)').value
@@ -131,6 +134,7 @@ def test_custom_restores_historical_returns_after_cpi_only_preset():
     # Manual custom edits must survive ordinary reruns.
     next(w for w in app.number_input if w.label == 'Base case and first-year y (%)').set_value(1.25).run()
     assert next(w for w in app.number_input if w.label == 'Base case and first-year y (%)').value == 1.25
+    assert not any('was created with a default value' in record.message for record in caplog.records)
 
 
 def test_existing_custom_session_gets_new_return_defaults_once():
@@ -223,10 +227,21 @@ def test_simulation_count_options_and_mode_synchronisation():
     assert next(w for w in app.number_input if w.label == 'Annual standard deviation of y (%)').value == 0
     count().set_value(10).run()
     assert mode().value == 'Stochastic'
-    next(w for w in app.number_input if w.label == 'Years').set_value(1).run()
+    volatility = lambda: app.number_input(key='std_y')
+    default_volatility = volatility().value
+    assert default_volatility > 0
+    if app.session_state.source:
+        assert default_volatility == app.session_state.source['std_y'] * 100
+    volatility().set_value(0.0).run()
+    assert any('volatility is 0.00%' in warning.value for warning in app.warning)
+    next(b for b in app.button if b.label == 'Restore default volatility').click().run()
+    assert volatility().value == default_volatility
+    next(w for w in app.number_input if w.label == 'Years').set_value(2).run()
     next(b for b in app.button if b.label == 'Run simulation').click().run(timeout=60)
     assert not app.exception
-    assert app.session_state.result['settings']['simulations'] == 10
+    result = app.session_state.result
+    assert result['settings']['simulations'] == 10
+    assert result['details'].query('year == 2').portfolio_real.nunique() > 1
     mode().set_value('Non-stochastic (zero volatility)').run()
     assert count().value == 1
     mode().set_value('Stochastic').run()

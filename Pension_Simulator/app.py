@@ -385,15 +385,23 @@ with st.sidebar:
         st.caption(f"Custom: historical y defaults are {source['mean_y']:.2%} mean and "
                    f"{source['std_y']:.2%} standard deviation. Inputs remain editable. "
                    "Switching to Custom restores these two estimates; other settings stay as displayed.")
+    def restore_volatility():
+        st.session_state.std_y = source['std_y']*100
+
     def sync_simulation_count():
         if st.session_state.simulation_type != 'Stochastic':
             st.session_state.simulation_count = 1
         elif st.session_state.get('simulation_count', 100) == 1:
             st.session_state.simulation_count = 100
+        if st.session_state.simulation_type == 'Stochastic' and st.session_state.get('std_y') == 0:
+            restore_volatility()
 
     def sync_simulation_type():
+        was_non_stochastic = st.session_state.get('simulation_type') != 'Stochastic'
         st.session_state.simulation_type = ('Non-stochastic (zero volatility)'
                                             if st.session_state.simulation_count == 1 else 'Stochastic')
+        if was_non_stochastic and st.session_state.simulation_count > 1 and st.session_state.get('std_y') == 0:
+            restore_volatility()
 
     if 'simulation_count' not in st.session_state:
         st.session_state.simulation_count = (1 if st.session_state.get('simulation_type') ==
@@ -407,7 +415,8 @@ with st.sidebar:
               help='Reads the last dated column I balance from the workbook and rescales all accounts in their current proportions.')
     if st.session_state.get('portfolio_reload_message'):
         st.caption(st.session_state.portfolio_reload_message)
-    years = st.number_input("Years", 1, 60, 30, key='projection_years')
+    st.session_state.setdefault('projection_years', 30)
+    years = st.number_input("Years", 1, 60, key='projection_years')
     simulations = st.selectbox("Simulations", [1, 10, 100, 500, 1000],
                                format_func=lambda n: '1 (Non-stochastic)' if n == 1 else str(n),
                                key='simulation_count', on_change=sync_simulation_type)
@@ -442,7 +451,8 @@ with st.sidebar:
     st.header("Withdrawals and gifts")
     withdrawal = money("Annual regular withdrawal (£)", 150000, "withdrawal")
     gift = money("Annual gift (£)", 150000, "gift")
-    gift_years = st.number_input("Gift duration (years)", 0, 60, 10, key='gift_years')
+    st.session_state.setdefault('gift_years', 10)
+    gift_years = st.number_input("Gift duration (years)", 0, 60, key='gift_years')
     st.caption("Regular withdrawals: 11 monthly payments of 1/15 of the annual amount, then 4/15 in month 12, each inflated from Day 0. Gifts stay fixed. Gordon pays tax from his annual bank receipt; no extra tax withdrawal is made from Evelyn.")
     st.header("Market crisis")
     crash_enabled = st.checkbox("Include a one-off crash", False, key='crash_enabled')
@@ -526,12 +536,14 @@ with st.expander("Accounts and tax inputs"):
         key='withdrawal_strategy')
     tax_rules = st.selectbox('Tax rules',['current_law','legacy_2026_27'],
         format_func=lambda x: 'Current law' if x == 'current_law' else 'Legacy 2026/27 with five-year indexation',key='tax_rules')
-    auto_target = st.checkbox('Choose SIPP income target automatically',True,key='auto_target')
+    st.session_state.setdefault('auto_target', True)
+    auto_target = st.checkbox('Choose SIPP income target automatically', key='auto_target')
     target_input = money('Taxable income target per owner (£)',50270,'sipp_income_target',disabled=auto_target)
     sipp_target = None if auto_target else target_input
     iht_rate = percent('Marginal inheritance tax rate (%)',.4,'iht_rate',0,100)
     beneficiary_rate = percent('Beneficiary pension income tax rate (%)',.4,'beneficiary_rate',0,100)
-    final_death = st.checkbox('Assess estate at final projection year',True,key='final_death')
+    st.session_state.setdefault('final_death', True)
+    final_death = st.checkbox('Assess estate at final projection year', key='final_death')
     assessment_input = st.number_input('Estate assessment year',1,years,min(years,30),disabled=final_death,key='assessment_input')
     assessment_year = None if final_death else assessment_input
     st.caption('The estate objective assumes both nil-rate bands are used by other property and no residence nil-rate band remains. '
@@ -543,7 +555,8 @@ with st.expander("Accounts and tax inputs"):
     c1, c2, c3 = st.columns(3)
     with c1:
         citibank = money("Gordon Citibank pension per year (£)", defaults.gordon_citibank_pension, "citibank", decimals=2)
-        citibank_cpi = st.checkbox("Increase Citibank pension with CPI", True, key="citibank_cpi")
+        st.session_state.setdefault('citibank_cpi', True)
+        citibank_cpi = st.checkbox("Increase Citibank pension with CPI", key="citibank_cpi")
         citibank_growth = (None if citibank_cpi else
                            percent("Citibank annual pension increase (%)", 0.0, "citibank_growth", -10, 30))
         g_interest = money("Gordon gross external bank interest per year (£)", defaults.gordon_interest, "g_bank_interest_confirmed")
@@ -551,7 +564,8 @@ with st.expander("Accounts and tax inputs"):
     with c2:
         a_interest = money("Ann gross external bank interest per year (£)", defaults.ann_interest, "a_bank_interest_confirmed")
         a_property = money("Ann taxable rental profit per year (£)", defaults.ann_property, "ann_rental_confirmed")
-        contribution_is_net=st.checkbox('Enter Ann contribution as bank cash',True,key='ann_contribution_net_mode')
+        st.session_state.setdefault('ann_contribution_net_mode', True)
+        contribution_is_net = st.checkbox('Enter Ann contribution as bank cash', key='ann_contribution_net_mode')
         contribution_label=('Ann annual bank contribution (£)' if contribution_is_net
                             else 'Ann annual gross SIPP contribution (£)')
         a_contribution = money(contribution_label,defaults.ann_pension_contribution,
@@ -608,6 +622,11 @@ model_revision = hashlib.sha256(b''.join((model_root/name).read_bytes() for name
 signature = json.dumps({"settings": asdict(settings), "accounts": account_values, "gains": gains,
                         "model_revision": model_revision}, sort_keys=True)
 
+if not non_stochastic and std_y == 0:
+    st.warning("Annual return volatility is 0.00%. The simulations will use identical returns, "
+               "so the percentile bands can overlap.")
+    st.button("Restore default volatility", on_click=restore_volatility)
+
 if st.button("Run simulation", type="primary"):
     bar = st.progress(0, text="Simulating annual returns, withdrawals and bank-paid taxes…")
     try:
@@ -633,6 +652,8 @@ else:
     result = st.session_state.result
     if st.session_state.result_signature != signature:
         st.warning("Inputs have changed, or the model code has been updated. These results show the previous run; select Run simulation to update them.")
+    if not result["settings"].get("non_stochastic", False) and result["settings"].get("std_y") == 0:
+        st.caption("This run used 0.00% annual return volatility.")
     with st.expander('Save simulation run'):
         if 'save_run_name' not in st.session_state:
             st.session_state.save_run_name = proposed_name(result)
