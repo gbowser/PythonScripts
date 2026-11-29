@@ -14,6 +14,49 @@ Python environments, external scientific images or ignored local results.
 The handover and instruction files have been created locally; their creation
 does not mean they have been committed or pushed.
 
+## Euclid DR1 ASTRA viability review — 29 November 2026
+
+Reviewed the White paper, Madrid hackathon brochure and intro deck, and Dell
+specification in Dropbox. Live Windows inventory confirmed the Ultra 9 285K
+(24 cores), about 64 GiB RAM and RTX A1000. A CPU-only pilot is plausible with
+the public baseline's NumPy/SciPy/scikit-learn tabular detector. The 89.9 million
+source hackathon search used an L4 and archive-mounted mosaics. Full local image
+scoring and a native ASTRA review GUI were not established.
+
+Verified public GitHub trees and heads: `Tilanthi/ASTRA_baseline` at
+`875329da052a77f6c83e7f375e5e394dad17bd02` (26 Nov), and `Tilanthi/ASTRA` at
+`f78e93b7da3366e7086b814ee40bca5dec424c5f` (22 Oct, v14.21 in commit message).
+The baseline README identifies the newer private `Tilanthi/ASTRA-dev`.
+The public baseline includes `astra_core/tests/test_calibrated_outliers.py`
+and the CPU detector. The public trees did not expose the Madrid team workflow
+or named Case 6/SDSS reproduction bundles. Exact replication requires the team's
+commit, notebook/config, input selection/model and evaluation artefacts.
+Proposed first validation is the pinned detector test, followed by a small
+tile-stratified Euclid shortlist and blind cutout review against AnomalyMatch.
+No checkout, package installation, detector execution or data download performed.
+
+Follow-up: `web3guru888/ASTRA` is a historical copy at `378bb72` (4 April
+2026), a commit also visible upstream. Its `RASTI_paper/Example6` preserves
+the galaxy discovery notebook and synthetic SDSS-like CSV. Static review
+confirmed the notebook uses scikit-learn Isolation Forest with fixed 5%
+contamination. No Madrid workflow or GUI surfaced in the public tree.
+Use the notebook as a CPU workflow example and the pinned baseline for the
+calibrated detector. No notebook or detector was executed.
+
+RPA applicability assessment: ASTRA is a proposed optional CPU-only review
+ranking for Objective 4, using profile coverage, geometry changes, and
+residuals from the existing masking/refit pipeline. Compare against simple
+quality rules on held-out galaxies at equal review effort using injections
+and visual verdicts. Keep score-driven review separate from Objective 6
+sample eligibility. No RPA changes, implementation or validation performed.
+
+Notebook setup: installed scikit-learn 1.9.1 with uv in the repository-local
+Python 3.13 environment at `.venv/Scripts/python.exe`. Verified import and a
+CPU IsolationForest fit/predict smoke test. Added ipykernel 7.4.0 with uv
+and verified a local Jupyter kernel executed `import sklearn` and printed
+1.9.1. Select this interpreter as the VS Code notebook kernel. ASTRA was
+not installed.
+
 ## Pension Simulator widget warning — 29 November 2026
 
 `Pension_Simulator/app.py` now initializes Ann's contribution mode and other
