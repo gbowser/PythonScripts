@@ -49,6 +49,45 @@ def profile_rows(isos,wcs,xref,yref,xa,ya,b):
 def accepted(p,relaxed=False):
  # Code2 may be used only by explicit relaxed recovery, retaining a quality warning.
  return bool(p['valid'] and p['stop_code'] in ((0,2) if relaxed else (0,)) and p['sampled_fraction']>=(.5 if relaxed else .65) and np.isfinite(p['ellipticity_error']) and p['ellipticity_error']<(.2 if relaxed else .1) and np.isfinite(p['pa_error_deg']) and p['pa_error_deg']<(20 if relaxed else 10) and p['centre_offset_fit_pix']<=max(4 if relaxed else 3,(.25 if relaxed else .15)*p['sma_fit_pix']) and p['intensity']>0)
+def select_bar_plateau(good, bright):
+    """Return the Q1 adaptive bar candidate from radius-sorted isophotes."""
+    if not bright:
+        return None
+    outer_radius = max(point["sma_arcsec"] for point in bright)
+    search = [point for point in good if .5 <= point["sma_arcsec"] <= .7*outer_radius]
+    if len(search) < 4:
+        return None
+    outer = [point for point in bright if point["sma_arcsec"] >= .6*outer_radius]
+    outer_pa = axial_mean([point["pa_sky_deg"] for point in (outer or bright[-3:])])
+    smoothed = median_filter([point["ellipticity"] for point in search],size=3,mode="nearest")
+    candidates = []
+    for index, peak in enumerate(search):
+        peak_eps = smoothed[index]
+        if peak_eps < .2 or peak_eps < max(smoothed[max(0,index-2):index+3]):
+            continue
+        left = right = index
+        while left > 0 and smoothed[left-1] >= peak_eps-.05 and index-left < 12:
+            left -= 1
+        while right < len(search)-1 and smoothed[right+1] >= peak_eps-.05 and right-index < 12:
+            right += 1
+        plateau = search[left:right+1]
+        if len(plateau) < 3:
+            continue
+        radius = peak["sma_arcsec"]
+        beyond = [point for point in good if radius < point["sma_arcsec"] <= max(2.5*radius,radius+1)]
+        if not beyond:
+            continue
+        angles = [point["pa_sky_deg"] for point in plateau]
+        pa_scatter = scatter(angles)
+        drop = peak_eps - min(point["ellipticity"] for point in beyond)
+        twist = max(abs(axial_diff(point["pa_sky_deg"],peak["pa_sky_deg"])) for point in beyond)
+        pa = axial_mean(angles,[1/max(point["pa_error_deg"],.3)**2 for point in plateau])
+        offset = abs(axial_diff(pa,outer_pa))
+        if pa_scatter <= 10 and (drop >= .08 or (drop >= .04 and max(twist,offset) >= 10)):
+            grade = "A" if drop >= .1 and pa_scatter <= 5 and peak_eps >= .3 else "B"
+            candidates.append((grade,float(peak_eps),radius,plateau,pa,float(drop),pa_scatter))
+    return max(candidates,key=lambda candidate:(candidate[0]=="A",candidate[1],candidate[2]),default=None)
+
 def measure(task):
  r,input_dir,out_dir,area=task;r=dict(r);out=Path(out_dir);oid=r['object_id'];start=time.monotonic();log=[]
  keys=['bar_pa_sky_deg','disc_pa_sky_deg','inclination_deg','disc_axis_ratio','radius_arcsec','disc_pa_scatter_deg','bar_pa_scatter_deg','bar_min_arcsec','bar_max_arcsec','disc_min_arcsec','disc_max_arcsec']
@@ -129,23 +168,8 @@ def measure(task):
   bright=[z for z in good if z['intensity']>(.2 if relaxed else 1)*noise]
   if len(bright)<5:bright=[z for z in good if z['intensity']>.5*noise]
   if len(bright)<3:bright=good[-3:];method+='_faint_disc_fallback';r['codex_method']=method
-  rout=max(z['sma_arcsec'] for z in bright);pre=[z for z in bright if z['sma_arcsec']>=.6*rout];pre=pre or bright[-3:];prepa=axial_mean([z['pa_sky_deg'] for z in pre]);search=[z for z in good if .5<=z['sma_arcsec']<=.7*rout];candidates=[]
-  if len(search)>=4:
-   es=median_filter(np.array([z['ellipticity'] for z in search]),size=3,mode='nearest')
-   for i,z in enumerate(search):
-    if es[i]<.2 or es[i]<max(es[max(0,i-2):i+3]):continue
-    left=i;right=i
-    while left>0 and es[left-1]>=es[i]-.05 and i-left<12:left-=1
-    while right<len(search)-1 and es[right+1]>=es[i]-.05 and right-i<12:right+=1
-    plateau=search[left:right+1]
-    if len(plateau)<3:continue
-    aps=[p['pa_sky_deg'] for p in plateau];sc=scatter(aps)
-    beyond=[p for p in good if z['sma_arcsec']<p['sma_arcsec']<=max(2.5*z['sma_arcsec'],z['sma_arcsec']+1)]
-    if not beyond:continue
-    drop=es[i]-min(p['ellipticity'] for p in beyond);twist=max(abs(axial_diff(p['pa_sky_deg'],z['pa_sky_deg'])) for p in beyond);bp=axial_mean(aps,[1/max(p['pa_error_deg'],.3)**2 for p in plateau]);offset=abs(axial_diff(bp,prepa))
-    if sc<=10 and (drop>=.08 or (drop>=.04 and max(twist,offset)>=10)):
-     grade='A' if drop>=.1 and sc<=5 and es[i]>=.3 else 'B';candidates.append((grade,float(es[i]),z['sma_arcsec'],plateau,bp,float(drop),sc))
-  bar=sorted(candidates,key=lambda x:(x[0]=='A',x[1],x[2]),reverse=True)[0] if candidates else None
+  rout=max(z['sma_arcsec'] for z in bright)
+  bar=select_bar_plateau(good,bright)
   barend=max(z['sma_arcsec'] for z in bar[3]) if bar else 0
   disc=[z for z in bright if max(.5*rout,1.25*barend)<=z['sma_arcsec']<=rout];range_fallback=len(disc)<3
   if range_fallback:disc=bright[-3:]

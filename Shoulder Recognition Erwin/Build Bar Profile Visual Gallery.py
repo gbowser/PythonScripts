@@ -20,7 +20,8 @@ PC_RESEARCH_FOLDERS = {
 }
 
 WORKBOOK_NAME = "PE_VPD_galaxy_classifications_with_definitions.xlsx"
-CLASS_OPTIONS = ["", "Peak+Sh", "Exp", "Flat-top (FT)", "Two-slope (2S)", "Unclear"]
+GALLERY_NAME = "bar_profile_visual_gallery.html"
+CLASS_OPTIONS = ["", "P&Sh", "Exp", "Flat-top (FT)", "Two-slope (2S)", "Other Bars", "No Bars", "Unclear"]
 
 
 def default_workbook_path(pc_name: str) -> Path:
@@ -32,7 +33,7 @@ def default_isophote_dir(pc_name: str) -> Path:
 
 
 def default_output_path(pc_name: str) -> Path:
-    return PC_RESEARCH_FOLDERS[pc_name] / "Shoulder_Recognition_Erwin" / "bar_profile_visual_gallery.html"
+    return PC_RESEARCH_FOLDERS[pc_name] / "Shoulder_Recognition_Erwin" / GALLERY_NAME
 
 
 def row_value(row: dict[str, object], key: str) -> str:
@@ -107,6 +108,10 @@ def update_workbook_visual_review(workbook_path: Path, galaxy: str, visual_class
 
 def render_html(gallery_rows: list[dict[str, str]], output_path: Path) -> str:
     data_json = json.dumps(gallery_rows, ensure_ascii=True)
+    storage_prefix = "barProfileVisual:"
+    if output_path.name in (WORKBOOK_NAME, GALLERY_NAME):
+        # The default workbook was reset for a fresh GB review in December 2026.
+        storage_prefix = "barProfileVisual:gb-review-20261204:"
     options_json = json.dumps(CLASS_OPTIONS, ensure_ascii=True)
     return f"""<!doctype html>
 <html lang="en">
@@ -359,7 +364,7 @@ def render_html(gallery_rows: list[dict[str, str]], output_path: Path) -> str:
   <script>
     const rows = {data_json};
     const classOptions = {options_json};
-    const storagePrefix = "barProfileVisual:";
+    const storagePrefix = {json.dumps(storage_prefix)};
     const gallery = document.getElementById("gallery");
     const search = document.getElementById("search");
     const revealClassifiers = document.getElementById("reveal-classifiers");
@@ -620,6 +625,19 @@ def serve_gallery(workbook_path: Path, isophote_dir: Path, host: str, port: int)
             self.wfile.write(body)
 
         def do_GET(self) -> None:
+            if self.path == "/api/health":
+                self.send_text(
+                    200,
+                    json.dumps({
+                        "app": "erwin_bar_profile_gallery",
+                        "workbook": str(workbook_path.resolve()),
+                        "review": "gb-review-20261204",
+                        "picker": "visual-profile-types-v2",
+                    }),
+                    "application/json; charset=utf-8",
+                )
+                return
+
             if self.path in {"/", "/bar_profile_visual_gallery.html"}:
                 rows = read_workbook_rows(workbook_path)
                 gallery_rows = build_gallery_data(rows, isophote_dir, serve_pdfs=True)

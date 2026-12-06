@@ -1,6 +1,232 @@
 # Project handover
 
-Last updated: 29 November 2026.
+Last updated: 4 December 2026.
+
+Original blind visual classifier located in
+`Shoulder Recognition Erwin/Build Bar Profile Visual Gallery.py`, with
+Desktop/Laptop BAT launchers. Verified 182 classification workbook rows and
+182 individual profile PDFs under research `Erwin/isophote_output/individual`.
+The server can reveal prior classifiers and saves to the GB columns by
+default. At the user's request, cleared all 182 GB classifications in the
+active `Shoulder_Recognition_Erwin/PE_VPD_galaxy_classifications_with_definitions.xlsx`.
+GB notes were already empty. Verified all other cells matched and Excel
+reopened the workbook. Rebuilt the adjacent HTML gallery with all 182 GB
+rows blank and changed the default gallery's browser storage prefix to
+avoid reloading previous GB labels. Restart the server and reload the page
+if an older instance was open. The picker now offers P&Sh, Exp, Flat-top
+(FT), Two-slope (2S), Other Bars, No Bars and Unclear. P&Sh is canonicalized
+to Peak+Sh for agreement analysis. Saved GB calls were preserved by hash.
+Tested save/reload for all four restored options on a disposable workbook,
+refreshed static HTML, and restarted the live gallery on port 8899.
+Both BAT launchers use the new Q1-style PowerShell launcher, which
+checks the repo and bundled Python environments for openpyxl, waits for
+localhost health, and opens the browser only after it connects. Verified
+the Desktop BAT and live production gallery on port 8899 with 182 PDFs and
+blank GB records. Tested PDF retrieval and each of the three save/reload
+paths on a disposable workbook. Regenerated the static HTML gallery.
+The Laptop launcher uses the same script but was not run on the laptop.
+
+## Independent Q1 bar geometry on Spitzer — 4 December 2026
+
+Replaced the existing workbook, guide and 182 PNGs in
+`Shoulder_Recognition_Erwin/Objective_1/geometry_comparison_20261203`.
+There is one workbook and one guide in that folder. Current bar-run evidence
+is `q1_bar_geometry.csv` and `Q1 bar profiles/`. The older
+`geometry_results.json` and `Profiles/` are inputs for the retained disc and
+centre fits. They do not describe the new bar fits.
+
+New runner `Erwin_s4g_image_downloader/compare_spitzer_q1_bars.py` reuses
+`Euclid/adaptive_MER_VIS/fit_adaptive_MER_VIS_geometry.py` for fitting,
+isophote acceptance and the extracted Q1 plateau selector. Tested the
+extracted selector against its original inline form in 100 cases.
+Spitzer adapts the target crop, sky and neighbour-mask preparation. Uses
+the catalogue centre to locate the galaxy, and image moments for the
+starting ellipticity/angle. Published bar PA and radius are comparison
+values only. The red bar radius is the last selected plateau ellipse.
+The angular half-range uses the selected plateau's shortest axial offsets.
+Centre spread is reprojected into the new bar frame.
+
+152 candidates passed (126 A, 26 B), 30 returned no geometry, and 138 have
+cross-bar centre spreads. NGC5042 passed A with three isophotes at
+6.11–7.67 arcsec, PA 44.22° and half-range 3.36°. The reference radius
+is 19.7 arcsec, so the shorter detected plateau needs image review before
+adopting it as physical bar length. The same qualification applies to the
+other unreviewed candidates. Excel reopened the workbook and recalculated
+the paired summaries. Checked workbook values, all linked PNGs, the three
+rendered guide pages and all 184 replaced-file hashes.
+
+Regenerated all 182 linked PNGs from the saved Q1 profiles. The middle
+panel has a vertical green hatch from zero to the published projected
+bar radius, with the original horizontal PA lines and local grey intervals.
+The short-lived horizontal PA hatching was removed at the user's correction.
+Visually checked NGC5042, verified decoding and links, and matched all
+updated PNG hashes in Dropbox.
+
+Compared alternative bar-end rules on the saved Q1 profiles. Of 152 fitted
+radii, 47 are >20% short, 24 are less than half the reference, and 37 are
+>20% long. Median Q1/reference is 1.045 (1.055 on 142 catalogue-only pairs).
+Tested a sustained 10° axial PA departure and first post-plateau minimum
+of the 3-point median ellipticity profile after a drop of at least 0.05.
+Both used saved accepted isophotes and excluded transitions with adjacent
+radii >1.5 times apart. No published size was used by the estimators.
+On the 74 galaxies with both indicators, the earlier radius had median
+absolute error 8.72 arcsec versus Q1's 4.83 arcsec on the same galaxies.
+NGC5042 minimum is 18.98 arcsec (reference 19.7), but its first sustained
+PA departure is 9.38 arcsec. NGC0701 improves from 4.75 to 14.74 arcsec
+(reference 13.4). These automatic extensions were not adopted. Review
+endpoint morphology blind to the reference for the large discrepancies.
+
+Updated the Objective 1 programme and the PNG guide in place. The programme
+specifies published geometry for the primary SRA benchmark and labelled
+catalogue substitutes. Page 4 of the guide gives the separate 12-galaxy
+endpoint review protocol (four short, four long, four close), records both
+ends before revealing the reference, and varies radius, PA and centre
+separately when checking the SRA. Refreshed the guide figures to show the
+published radial hatch. Checked all seven rendered pages and both saved
+hashes. The review and SRA sensitivity tests remain to be run.
+
+## Bar cut uncertainty — 4 December 2026
+
+Updated the workbook, Word guide and all 182 linked PNGs under research
+`Shoulder_Recognition_Erwin/Objective_1/geometry_comparison_20261203`.
+The workbook's Cut uncertainty tab is linked from Geometry comparison and
+has 182 verified relative PNG links beside the IDs, frozen with the galaxy
+names for horizontal scrolling. Methods and sources defines the SIP flag.
+Excel reopened the revised workbook and the uncertainty values matched.
+It reports the axial PA half-range and signed limits for 157 fitted bars,
+and the cross-bar centre half-span plus cross/along limits for 146 galaxies.
+The centre limits are P16–P84 of accepted inner-ellipse offsets in native
+FITS pixels. The implemented full-range fallback for 3–4 points was unused.
+These are spreads across fitted isophotes. Noise/mask/refit uncertainty
+and shoulder sensitivity remain to be tested.
+
+`compare_spitzer_geometry.py --cut-spread-output` reconstructs accepted sets
+from the saved radial and targeted profiles, removes duplicated targeted
+points when the main CSV repeats them, and checks against saved fit values.
+The plots show the PA span and a dotted centre ellipse with a magnified
+inset. The ellipse draws the two projected spans without a joint confidence
+level. Verified all 182 PNGs decoded, Excel reopened the updated workbook,
+all calculation rows and links matched, and all three guide pages rendered
+correctly. Verified all 184 Dropbox replacements by hash.
+The guide now states that the bar PA band uses 45–85% of the published
+projected bar radius. Added NGC5042 as the example of sensitivity to the
+outer limit (11.97° half-range across eight isophotes in 8.87–16.75 arcsec).
+Visually checked all three revised guide pages and verified the copy by hash.
+
+## Objective 1 Spitzer baseline programme — 3 December 2026
+
+Full-sample geometry comparison saved under research
+`Shoulder_Recognition_Erwin/Objective_1/geometry_comparison_20261203`.
+`Spitzer geometry comparison.xlsx` links 182 green-reference/red-Photutils
+`PNG/` overlays and tabulates sources, measurements and fit diagnostics.
+The adjacent `Guide to the Spitzer geometry PNGs.docx` explains all three
+panels, line styles, accepted/rejected dots and fit bands using NGC0701 and
+NGC0986. Revised the guide to name the sources for each green metric, distinguish
+published figure values from catalogue defaults, and identify the sources for
+both worked examples. Both revised pages were visually checked and the saved
+copy verified by hash.
+
+Added paired difference statistics to the Geometry comparison sheet, with a
+jump link at E3 and the summary at X2:AG17. Bar radius labels spell out
+arcsec. Centre statistics cover 154 pairs in native FITS pixels, with median
+total offset 0.38 px, P95 2.20 px and maximum 3.19 px. Signed x and y shifts
+are also summarised. All 63 updated summary cells matched after LibreOffice
+recalculation. Column AG reports sample standard
+deviations of the signed paired differences, verified against Python and in
+the rendered summary. Angular differences are shortest
+signed offsets modulo 180°. Compared the fitted bar radius with both the visual
+reference and catalogue ellipticity-peak radii. Paired counts are 109 disc PA,
+157 bar PA, 120 visual-radius and 108 peak-radius comparisons. Light yellow
+flags values strictly above the metric's absolute P95 (22 unique rows).
+Rendered the summary and a flagged row, matched all 32 summary values after
+LibreOffice recalculation, and verified the original data and 182 PNG links.
+Fixed out-of-order worksheet cells that triggered an Excel repair prompt.
+Excel 16 saved and reopened the repaired copy in normal mode. Verified the
+summary, 182 relative PNG links, frozen panes, and conditional formatting
+after the Excel save, then replaced the Dropbox workbook and matched its hash.
+Kept the 10 in-sample figure examples from the original a7cd6f5 notebook,
+with figure pixel centres separate from the native FITS frame. The public
+sources do not identify all 26 bar PA and 35 centre revisions. Green uses
+explicitly sourced catalogue values where a paper value is unavailable.
+NGC3185 uses labelled FITS CRPIX because Salo's centre is outside the image.
+
+Batch source in `Erwin_s4g_image_downloader/compare_spitzer_geometry.py`.
+Used free-centre isophotes, axial PAs, thin-disc inclination and a bracketed
+bar ellipticity maximum. Verified that the legacy Salo range fields labelled
+`_pix` actually contain arcseconds and used the catalogue units. Retried
+sparse PA intervals at seven targeted radii using `--reuse-profiles`.
+Results are provisional: 109 disc PAs, 157 bar PAs, 120 peak radii and 154
+centres, with all four available for 77 galaxies. No manual masks applied.
+The peak radius is a proxy and is compared separately with Herrera-Endoqui's
+peak radius and visual bar radius. Review sparse/unstable fits and obtain
+the remaining adopted geometry before locking the Objective 1 inputs.
+
+Verified 1,272 catalogue values against cached source tables, 182 IDs
+against `scrambled_map.txt`, every comparison value and PNG link, all PNG
+files decoding, and worksheet order/formula checks. Inspected all four
+workbook tab previews and representative overlays. Workbook builders:
+`build_geometry_workbook.mjs` and `finalize_geometry_workbook.py` alongside
+the fitter. Keep the XLSX and its PNG folder together to retain relative links.
+
+Verified galaxy list provenance. Local `Erwin_barprofiles_paper_GB_working_copy/data/scrambled_map.txt`
+matches all 182 rows and the header of `perwin/barprofiles_paper:data/scrambled_map.txt`
+after Windows line-ending normalization (Git blob `1462082aced79b8f0938cb8b1768221de57e34ca`).
+Earliest file-history commit is Peter Erwin's `61f0d77` (21 December 2022).
+His `a7cd6f5` update added the final mapping row, ID 181 for NGC4535.
+Paper Section 3.2 describes randomized IDs for blind PE/VPD classification.
+The commit establishes upstream provenance. The paper gives no individual
+attribution for running the randomization.
+
+Geometry provenance and two-galaxy Photutils pilot: GitHub `s4gbars_table.dat`
+has inclination (header credits Muñoz-Mateos) and bar sizes, with no PA columns.
+Erwin et al. Section 2.2 credits Salo for extraction disc geometry and gives
+IC0796 disc PA 144° versus Salo's 137°. Herrera-Endoqui measured the visual
+bar axis and radius interactively, with ellipticity-peak radii as a separate
+proxy. Erwin et al. revised 26 bar PAs. Do not equate the mixed-source local
+manifest to adopted paper geometry.
+
+Pilot plots, CSVs and summary: research
+`Shoulder_Recognition_Erwin/Objective_1/geometry_pilot_20261203_143840`.
+Reused `Euclid/masking_review/masking_core.py:fit_geometry` on NGC0986 and
+NGC0701 Spitzer FITS. Fixed catalogue centres, catalogue-seeded free PA and
+ellipticity, non-finite pixels masked plus sigma clipping, bar interval
+0.45–0.85 and trial disc interval 1.5–2.5 times the catalogue visual bar radius.
+Bar PAs 63.3°/63.0° versus 59°/62°. Trial disc PAs 30.4°/48.2° versus
+107.6°/44.7°. Visually checked both overlays; NGC0986 twists across the trial
+disc interval. Inclinations and peak radii remain provisional. NGC0986 WCS
+warned about inconsistent SIP metadata. Plot title 'Approved mask' is inherited
+from the reused function; no reviewed foreground mask was used. Next compare
+using Salo radial ranges and inspect masks and WCS before expanding the sample.
+
+Word programme saved beside the RPA in research
+`Research Programme Approval/Objective 1 Programme of Work.docx`.
+Rendered and visually checked all three pages. Verified the saved copy by hash.
+
+Source: research `Research Programme Approval/Gordon_Bowser_RPA_v3_Bare.docx`,
+Section 3, Objective 1. Reviewed both `Erwin_*` folders and the adjacent
+`Shoulder Recognition Erwin` pipeline. Verified 182 local Spitzer FITS files
+and 182 manifest rows. Existing Dropbox `Shoulder_Recognition_Erwin` batch has
+88 shoulder, 83 no-shoulder and 11 too-noisy calls. The repository agreement
+report gives 48 TP, 7 FN, 39 FP and 76 TN on 170 comparisons against its
+historical human reference. Its four-class mode picks the first mode in ties.
+
+Proposed order: audit adopted Erwin geometry and raw PE/VPD/GB labels, freeze
+a reproducible default SRA run, compare GB and SRA separately against the same
+published references, then tune smoothing/detection/noise on development
+galaxies and evaluate once on held-out galaxies. The downloader README flags
+26 bar PA, 35 centre and one disc PA revisions that may differ from the
+catalogue manifest. The current v0.69 script reads paper input from a separate
+Dropbox copy and writes to historical output paths. Give benchmark reruns
+explicit pinned inputs and a new run directory before execution.
+
+Screen existing DR1_R2 pairs in research
+`Euclid/comparisons/spitzer_peak_shoulders` using linear FITS and bar-footprint
+quality checks. All six were selected as shoulder candidates and H has
+documented defects. Screen non-shoulder controls separately. Follow with
+Spitzer PSF/noise degradation, geometry refit and SRA recovery for the
+provisional Objective 3 quality criterion. Save new run evidence under
+research `Shoulder_Recognition_Erwin/Objective_1`. This was a planning and
+static evidence review. No pipeline rerun, tuning or resolution result yet.
 
 ## Working across computers
 

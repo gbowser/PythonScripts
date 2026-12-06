@@ -42,7 +42,7 @@ def canonical_profile_label(value: object) -> str | None:
     if not text:
         return None
     normalised = text.lower().replace(" ", "")
-    if normalised in {"bp", "bp?", "bp(?)", "peak+sh", "peak+sh?", "peak+shoulders"}:
+    if normalised in {"bp", "bp?", "bp(?)", "p&sh", "peak+sh", "peak+sh?", "peak+shoulders"}:
         return "Peak+Sh"
     if normalised in {"exp", "exp?", "exp(n)", "exp(n)?", "exponential"}:
         return "Exp"
