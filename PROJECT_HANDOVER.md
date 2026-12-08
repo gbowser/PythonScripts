@@ -1,6 +1,84 @@
 # Project handover
 
-Last updated: 4 December 2026.
+Last updated: 8 December 2026.
+
+## Euclid supervisor progress report — 8 December 2026
+
+Saved `Euclid/Codex Documentation/Euclid research progress - December 2026.docx`
+in the established documentation folder. It summarises Q1 sample construction,
+geometry and visual review, foreground masking, the DR1 candidate pilot and the
+Spitzer comparisons, with the existing NGC 0986 triptych. Checked key counts
+against the Dropbox Euclid manifests and run summaries, and rendered and
+visually checked all three pages in Word. No science processing was rerun.
+Revised the report throughout into impersonal academic prose at the user's
+request. Verified the text contains no first-person pronouns and visually
+checked all three revised pages in Word.
+
+Completed the scikit-learn S4G profile pilot in
+`Shoulder Recognition Erwin/Run Bar Profile ML Pilot.py`. The script extracts
+WCS-corrected three-pixel cuts, resamples log intensity and asymmetry in
+units of catalogue bar radius, and predicts a two-of-three PE/VPD/GB vote.
+NGC4303 lacked positive profile coverage. Usable samples were 179 for the
+four types and 181 with Flat-top and Two-slope grouped into Exp. Logistic
+regression, random forest and a majority baseline used identical random
+stratified splits per task, 20 at each of 25%, 50% and 75% training.
+At 75% training, balanced accuracy was 66.3% logistic and 56.7% forest for
+four types, versus 90.3% and 92.0% grouped. Only six Two-slope consensus
+labels were available. Saved and verified split scores, held-out predictions,
+pooled matrices, coverage and a learning-curve PNG in Dropbox research
+`Shoulder_Recognition_Erwin/Objective_1/bar_profile_ml_pilot`. The study
+estimates agreement within S4G using catalogue bar geometry. External
+validation and a bar-presence classifier remain untested.
+Saved the three-page `Shoulder_Recognition_Erwin/Objective_1/Erwin bar-profile
+machine learning report.docx` in Dropbox research. Compared each model to
+each visual classifier on identical held-out predictions using only the
+other two agreeing visual classifiers as the reference. Visual classifiers
+scored higher on ordinary and balanced agreement at all three training
+fractions on these matched subsets. At 75% training, grouped forest scores
+were 93.1–95.3% balanced against 96.7–97.6% visual. Rendered and inspected
+all three pages in Word and verified the saved copy by hash.
+
+Completed GB labels were read from the active Erwin classification workbook
+(182 entries, including one Unclear). Saved
+`Shoulder_Recognition_Erwin/Objective_1/Erwin classifier confusion matrices.xlsx`
+under Dropbox research. The workbook has 18 pairwise matrices across separate
+profile types, combined Exp family and binary shoulders, with an auditable
+galaxy-level input tab. The 182 workbook SRA statuses match the saved
+`shoulder_classifications.csv` (11 Too Noisy). No new SRA run was used.
+Verified all matrices independently against the source labels and checked
+the exported workbook, formulas and Dropbox file hash.
+Saved the two-page Word summary `Shoulder_Recognition_Erwin/Objective_1/Erwin
+bar-profile classification agreement.docx` alongside the matrices. It reports
+pooled class agreement, pairwise and unanimous visual agreement, and the
+direction of SRA disagreements. Recomputed counts from the galaxy labels,
+rendered both pages in Microsoft Word and verified the Dropbox copy.
+
+Erwin Figures 4–5 comparison identified a plate-scale error in the current
+gallery. The manifest builder copies PXSCAL2, which is 1.223284 arcsec/pixel
+for 50 of 182 FITS files, including NGC5669 and NGC3319. Linear celestial
+WCS gives 0.750 arcsec/pixel in both axes for all 182. The gallery stretches
+the cut radii by 1.631 for those 50 while the catalogue bar-end radii stay in
+arcseconds. Read-only re-extraction at the WCS scale recovers NGC5669's
+roughly 1 mag drop at the bar end and moves NGC3319's steep fall inwards.
+NGC0600 already uses 0.750. A one-pixel cut at the published geometry with
+an independently estimated sky of 0.086 MJy/sr gives a 3.04–3.14 mag drop
+at 40 arcsec, versus 2.38–2.43 in the gallery. Erwin's exact sky-subtracted
+FITS for these three examples were not used.
+
+The gallery plotter `Erwin_s4g_image_downloader/plot_s4g_isophote_axes.py`
+now takes its scale from the FITS celestial WCS. The right panel compares
+the solid blue one-pixel cut with the dotted orange three-pixel average
+using the same input image and geometry, alongside dashed bar-end markers.
+The left-hand S4G image retains both axes. The geometry manifest and its
+downstream consumers still need a separate scale audit. No new sky
+subtraction was applied to this cut-width comparison. For the 182
+manifest distances, Anderson's 2 kpc simulation strip corresponds to
+about 22–162 S4G pixels in the face-on equivalent (median 29).
+Replaced all 182 individual PDFs in research `Erwin/isophote_output/individual`
+and the combined `s4g_isophote_axes_all.pdf` at their existing paths.
+Checked both cut labels and geometry headers on every individual and
+combined page, preserved the combined page order, visually checked NGC5669,
+NGC3319 and NGC0600, and verified these three PDFs via the live gallery.
 
 Original blind visual classifier located in
 `Shoulder Recognition Erwin/Build Bar Profile Visual Gallery.py`, with

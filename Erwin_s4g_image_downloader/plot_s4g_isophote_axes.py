@@ -18,6 +18,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from astropy.io import fits
+from astropy.wcs import WCS
+from astropy.wcs.utils import proj_plane_pixel_scales
 from matplotlib.backends.backend_pdf import PdfPages
 from scipy.ndimage import median_filter
 from skimage.measure import profile_line
@@ -267,14 +269,16 @@ def make_plot(
     if geometry is None or not image_path.exists():
         return False
 
-    data = fits.getdata(image_path).astype(float)
-    data = np.squeeze(data)
+    image, header = fits.getdata(image_path, header=True)
+    data = np.squeeze(image.astype(float))
     if data.ndim != 2:
         return False
 
     xc = geometry["xc"]
     yc = geometry["yc"]
     center_note = "catalogue centre"
+    if "centre replaced by FITS CRPIX1/CRPIX2" in row.get("geometry_notes", ""):
+        center_note = "FITS CRPIX centre fallback"
     if not (1 <= xc <= data.shape[1] and 1 <= yc <= data.shape[0]):
         crpix1 = geometry.get("crpix1")
         crpix2 = geometry.get("crpix2")
@@ -287,7 +291,7 @@ def make_plot(
     inclination = geometry["inclination"]
     bar_pa = geometry["bar_pa"]
     bar_sma = geometry["bar_sma"]
-    pixel_scale = geometry["pixel_scale"]
+    pixel_scale = 3600 * proj_plane_pixel_scales(WCS(header).celestial)[1]
     minor_pa = angles.minoraxis(bar_pa, disk_pa, inclination)
     foreground_mask = np.zeros(data.shape, dtype=bool)
     profile_data = data
@@ -383,40 +387,42 @@ def make_plot(
     ax_image.set_title("S4G 3.6 micron isophotes")
 
     rr_major_pix, intensity_major = profile_at_pa(
-        profile_data, xc, yc, bar_pa, profile_radius_pix, width=profile_width
-    )
-    rr_minor_pix, intensity_minor = profile_at_pa(
-        profile_data, xc, yc, minor_pa, profile_radius_pix, width=profile_width
+        profile_data, xc, yc, bar_pa, profile_radius_pix, width=1
     )
     rr_major_arcsec = rr_major_pix * pixel_scale
-    rr_minor_arcsec = rr_minor_pix * pixel_scale
     rr_major_deproj = deprojected_profile_radius(
         bar_pa, disk_pa, inclination, rr_major_arcsec
     )
-    rr_minor_deproj = deprojected_profile_radius(
-        minor_pa, disk_pa, inclination, rr_minor_arcsec
+    ax_profile.semilogy(
+        rr_major_deproj, intensity_major, color="#1f77b4", linewidth=1.4, label="1-pixel cut"
     )
-
-    ax_profile.semilogy(rr_major_deproj, intensity_major, color="#1f77b4", label="bar major")
-    ax_profile.semilogy(rr_minor_deproj, intensity_minor, color="#d62728", linestyle="--", label="bar minor")
+    plotted_intensities = intensity_major
+    if profile_width != 1:
+        _, intensity_average = profile_at_pa(
+            profile_data, xc, yc, bar_pa, profile_radius_pix, width=profile_width
+        )
+        ax_profile.semilogy(
+            rr_major_deproj, intensity_average, color="#b04c00", linestyle=":",
+            linewidth=1.7, label=f"{profile_width}-pixel average",
+        )
+        plotted_intensities = np.concatenate((intensity_major, intensity_average))
     bar_deproj_factor = angles.deprojectr(bar_pa - disk_pa, inclination, 1.0)
     bar_sma_deproj_arcsec = bar_deproj_factor * bar_sma
     ax_profile.axvline(0, color="0.35", linestyle=":", linewidth=0.9)
-    ax_profile.axvline(bar_sma_deproj_arcsec, color="#1f77b4", linewidth=1.1)
-    ax_profile.axvline(-bar_sma_deproj_arcsec, color="#1f77b4", linewidth=1.1)
+    ax_profile.axvline(
+        bar_sma_deproj_arcsec, color="0.45", linestyle="--", linewidth=1.1, label="Bar ends"
+    )
+    ax_profile.axvline(-bar_sma_deproj_arcsec, color="0.45", linestyle="--", linewidth=1.1)
     ax_profile.set_xlabel("deprojected radius [arcsec]")
     ax_profile.set_ylabel("intensity")
-    title = "major/minor-axis cuts"
+    title = "Bar major-axis profile"
     if auto_foreground_mask:
         title += f" ({int(np.count_nonzero(foreground_mask))} masked px ignored)"
     ax_profile.set_title(title)
     ax_profile.legend(frameon=False, fontsize=9)
-    finite_intensity = np.concatenate(
-        [
-            intensity_major[np.isfinite(intensity_major) & (intensity_major > 0)],
-            intensity_minor[np.isfinite(intensity_minor) & (intensity_minor > 0)],
-        ]
-    )
+    finite_intensity = plotted_intensities[
+        np.isfinite(plotted_intensities) & (plotted_intensities > 0)
+    ]
     if len(finite_intensity) > 0:
         ymin, ymax = np.nanpercentile(finite_intensity, [2, 99.5])
         if ymin > 0 and ymax > ymin:
@@ -447,7 +453,7 @@ def selected_rows(rows: list[dict[str, str]], names: set[str], limit: int | None
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Create Figure-1-style S4G isophote plots with bar major/minor axes."
+        description="Create S4G isophote plots with a bar major-axis intensity profile."
     )
     parser.add_argument(
         "--pc",
@@ -461,7 +467,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--combined-pdf", type=Path, default=None)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--names", nargs="*", default=[])
-    parser.add_argument("--profile-width", type=int, default=3)
+    parser.add_argument(
+        "--profile-width", type=int, default=3,
+        help="Width in pixels of the dotted comparison cut. Use 1 for the main cut alone.",
+    )
     parser.add_argument(
         "--auto-foreground-mask",
         action="store_true",
