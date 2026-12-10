@@ -84,7 +84,7 @@ def score(y, predicted):
     }
 
 
-def evaluate(data, features, target, labels, repeats):
+def evaluate(data, features, target, labels, repeats, seed):
     usable = np.flatnonzero(data[target].notna() & data["profile_issue"].eq(""))
     x = features[usable]
     y = data.loc[usable, target].to_numpy()
@@ -101,7 +101,7 @@ def evaluate(data, features, target, labels, repeats):
     for fraction in FRACTIONS:
         # Each split leaves the whole complement out. All models use identical indices.
         splitter = StratifiedShuffleSplit(
-            n_splits=repeats, train_size=fraction, random_state=20261207
+            n_splits=repeats, train_size=fraction, random_state=seed
         )
         counts = {model: np.zeros((len(labels), len(labels)), dtype=int) for model in models}
         for repeat, (train, test) in enumerate(splitter.split(x, y), start=1):
@@ -110,7 +110,7 @@ def evaluate(data, features, target, labels, repeats):
             assert set(y[train]) == set(y[test]) == set(labels)
             for name, model in models.items():
                 if name == "Random forest":
-                    model.set_params(random_state=20261207 + repeat)
+                    model.set_params(random_state=seed + repeat)
                 predicted = model.fit(x[train], y[train]).predict(x[test])
                 scores.append({
                     "target": target, "train_fraction": fraction, "repeat": repeat,
@@ -136,19 +136,23 @@ def evaluate(data, features, target, labels, repeats):
 
 
 def plot_scores(summary, output):
-    fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharey=True, layout="constrained")
-    for ax, (target, label) in zip(
-        axes, (("separate", "Four profile classes"), ("grouped", "Peak+Sh vs Exp family")), strict=True
-    ):
+    titles = {"separate": "Four profile classes", "grouped": "Peak+Shoulders vs Other bar types"}
+    targets = [target for target in titles if target in summary["target"].values]
+    fig, axes = plt.subplots(
+        1, len(targets), figsize=(5 * len(targets) + 1, 4), sharey=True,
+        squeeze=False, layout="constrained",
+    )
+    axes = axes[0]
+    for ax, target in zip(axes, targets, strict=True):
         for name, group in summary[summary["target"].eq(target)].groupby("model"):
             ax.errorbar(
                 100 * group["train_fraction"], group["balanced_accuracy_mean"],
                 yerr=group["balanced_accuracy_std"], marker="o", capsize=3, label=name,
             )
-        ax.set(title=label, xlabel="Galaxies used for training (%)", xticks=[25, 50, 75], ylim=(0.15, 1))
+        ax.set(title=titles[target], xlabel="Galaxies used for training (%)", xticks=[25, 50, 75], ylim=(0.15, 1))
         ax.grid(axis="y", alpha=0.2)
     axes[0].set_ylabel("Held-out balanced accuracy")
-    axes[1].legend(loc="lower right", fontsize=8)
+    axes[-1].legend(loc="lower right", fontsize=8)
     fig.savefig(output, dpi=160)
     plt.close(fig)
 
@@ -158,6 +162,8 @@ def main():
     parser.add_argument("--research", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=20)
+    parser.add_argument("--target", choices=("both", "separate", "grouped"), default="both")
+    parser.add_argument("--seed", type=int, default=20261207)
     args = parser.parse_args()
     if args.repeats < 2:
         parser.error("at least two repeats are required")
@@ -194,7 +200,9 @@ def main():
     x = np.asarray(features)
     scores, predictions, matrices = [], [], []
     for target, labels in (("separate", CLASSES), ("grouped", BINARY)):
-        new_scores, new_predictions, new_matrices = evaluate(data, x, target, labels, args.repeats)
+        if args.target not in ("both", target):
+            continue
+        new_scores, new_predictions, new_matrices = evaluate(data, x, target, labels, args.repeats, args.seed)
         scores.extend(new_scores)
         predictions.extend(new_predictions)
         matrices.extend(new_matrices)

@@ -1,6 +1,34 @@
 # Project handover
 
-Last updated: 8 December 2026.
+Last updated: 10 December 2026.
+
+Reran the two-class ML experiment as Peak+Shoulders versus Other bar
+types, with 62 and 119 usable galaxies. The pilot script now accepts
+target and seed options. Ran grouped with seed 20261210 and 20 splits
+at each training share. Logistic balanced accuracy was 89.9–91.6% and
+forest 90.9–91.8%. Visual reviewers led all matched comparisons.
+Saved outputs in research `Shoulder_Recognition_Erwin/Objective_1/bar_profile_ml_grouped`
+and `Erwin bar-profile machine learning - two classes.docx` in Objective 1.
+Verified held-out predictions and both rendered Word pages.
+
+Added a grouped profile table to `Shoulder_Recognition_Erwin/Objective_1/Erwin
+bar-profile classification agreement.docx`. Recomputed from the visual
+labels. Peak+Shoulders has 175 matching pairs, 93.1% class agreement and 56
+unanimous galaxies. Grouped Other bar types has 343, 96.3% and 112.
+Rendered and checked both Word pages and verified the saved copy.
+
+Saved `Shoulder_Recognition_Erwin/Objective_1/Erwin class agreement examples.xlsx`
+in Dropbox research. Simplified in place to five example galaxies, three
+editable vote columns, one type selector and two calculated results.
+The default P+Sh example gives five matching pairs and 62.5% agreement.
+Tested the type selector and checked the rendered layout and saved copy.
+Column E now calculates the matching pairs for each galaxy, and B10
+sums E4:E8. Verified the saved example still totals five pairs and 62.5%.
+Column F now shows the per-galaxy denominator, F10 totals it, and F11
+shows the votes in matching pairs. B11 divides F11 by F10. Added and
+verified a text box explaining both metrics. The default result is 10/16.
+Simplified column F to twice the selected type's vote count, assuming
+all three votes are filled in. Updated the text box and verified 10/16.
 
 ## Euclid supervisor progress report — 8 December 2026
 
@@ -13,6 +41,9 @@ visually checked all three pages in Word. No science processing was rerun.
 Revised the report throughout into impersonal academic prose at the user's
 request. Verified the text contains no first-person pronouns and visually
 checked all three revised pages in Word.
+Saved a separate two-page `Euclid/Codex Documentation/Euclid research progress - supervisor summary.docx`
+with one-sentence points on the Q1 work, DR1 pilot, Spitzer comparison and
+next scientific checks. Rendered and visually checked both pages in Word.
 
 Completed the scikit-learn S4G profile pilot in
 `Shoulder Recognition Erwin/Run Bar Profile ML Pilot.py`. The script extracts
