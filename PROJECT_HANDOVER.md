@@ -2,6 +2,21 @@
 
 Last updated: 10 December 2026.
 
+Added Cohen’s kappa in place to the four Erwin Objective 1 Word results
+reports, the classifier confusion matrices workbook (12 square matrices),
+and the five-galaxy example workbook (live pairwise worked calculation).
+Kappa for SRA versus the visual majority is 0.467 on the common 171 rows.
+ML reports use mean split kappa versus majority and pooled matched kappa
+at 75% training. Verified old content, workbook formulas and kappa values,
+rendered the four added Word pages, and verified all six Dropbox copies.
+
+Saved `Erwin bar-profile classification agreement - Peak+Sh and SRA.docx`
+in Dropbox research `Shoulder_Recognition_Erwin/Objective_1`. On the 171
+galaxies rated by all four, SRA had 88 positive calls versus 53 PE, 56 VPD
+and 60 GB. SRA called shoulders on 39 visual-majority Other cases and
+missed 7 visual-majority Peak+Sh cases. Used the saved SRA run. Recomputed
+from galaxy labels, rendered both Word pages, and verified the saved copy.
+
 Reran the two-class ML experiment as Peak+Shoulders versus Other bar
 types, with 62 and 119 usable galaxies. The pilot script now accepts
 target and seed options. Ran grouped with seed 20261210 and 20 splits
