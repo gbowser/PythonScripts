@@ -21,7 +21,6 @@ geom = root / "Shoulder_Recognition_Erwin/Objective_1/geometry_comparison_202612
 out = base / "projected_geometry"
 out.mkdir(exist_ok=True)
 log.setLevel("WARNING")
-width = 2.25  # three S4G pixels, full width
 
 
 def records(path):
@@ -66,6 +65,8 @@ def process(path, band, target, pa, radius, axes, fallback):
     matrix = np.array(w.world_to_pixel(target.spherical_offsets_by(
         np.array([1, 0])*units.arcsec, np.array([0, 1])*units.arcsec))) - xy[:, None]
     scale = 1 / np.sqrt(abs(np.linalg.det(matrix)))
+    width = 2.25 if band.startswith("Spitzer") else 0.30
+    assert np.isclose(3*scale,width,rtol=.005)
     inner, outer = [symmetry(data, xy, matrix, r) for r in (4, 9)]
     spread = np.linalg.norm(inner-outer)
     reliable = spread <= 0.5 and np.linalg.norm(inner) <= 1.5
@@ -80,7 +81,7 @@ def process(path, band, target, pa, radius, axes, fallback):
         method = "Spitzer transfer" if band == "Euclid VIS" or name == "NGC1808" else "VIS transfer"
     sky = w.pixel_to_world(*centre)
     info = dict(centre_ra_deg=sky.ra.deg, centre_dec_deg=sky.dec.deg,
-                x0=centre[0], y0=centre[1], scale_arcsec=scale,
+                x0=centre[0], y0=centre[1], scale_arcsec=scale, width_arcsec=width,
                 centre_method=method,
                 inner_east=inner[0], inner_north=inner[1], outer_east=outer[0],
                 outer_north=outer[1], spread_arcsec=spread, fits=path)
@@ -151,11 +152,11 @@ for row in records(base/"three_panel_manifest.csv"):
     item = dict(galaxy=name, ra_deg=target.ra.deg, dec_deg=target.dec.deg,
                 disc_pa_deg=ref["ref_disc"], salo_eps=eps,
                 provisional_thin_i_deg=np.degrees(np.arccos(1-eps)),
-                bar_pa_deg=pa, projected_radius_arcsec=radius, width_arcsec=width,
+                bar_pa_deg=pa, projected_radius_arcsec=radius, width_pixels=3,
                 source="S4G catalogue via geometry_results.json", geometry_errors="unavailable")
     fig, axs = plt.subplots(2, 3, figsize=(13, 9.8))
     fig.subplots_adjust(left=.025, right=.975, top=.89, bottom=.085, wspace=.04, hspace=.14)
-    fig.suptitle(f"{name}     /     Bar PA {pa:g}°     •     Radius {radius:g}″     •     Aperture {width}″",
+    fig.suptitle(f"{name}   /   Bar PA {pa:g}°   •   Radius {radius:g}″   •   3 pixels (Spitzer 2.25″, Euclid 0.30″)",
                  fontsize=18, weight="bold")
     fig.text(.5,.934, f"North up, east left     |     Upper field {2.5*radius:g}″     |     Lower field 12″",
              ha="center")
@@ -165,7 +166,7 @@ for row in records(base/"three_panel_manifest.csv"):
         info = process(row[key+"_fits"], label, target, pa, radius, axs[:, j], fallback)
         fallback = SkyCoord(info["centre_ra_deg"], info["centre_dec_deg"], unit="deg")
         checks.append(dict(galaxy=name, band=key, **info))
-        for k in ["x0","y0","scale_arcsec","centre_method","fits"]:
+        for k in ["x0","y0","scale_arcsec","width_arcsec","centre_method","fits"]:
             item[key+"_"+k] = info[k]
         print(name, key, *np.round([info[k] for k in ("inner_east","inner_north","spread_arcsec",
               "minus_nonzero_fraction","plus_nonzero_fraction","sip_difference_arcsec")], 3))

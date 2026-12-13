@@ -123,16 +123,18 @@ def extract(row,b):
     sample = sources[(sources.galaxy==row.galaxy)&(sources.band==b)]
     fwhm = sample.fwhm_arcsec.median()
     sigma = np.sqrt(target**2-fwhm**2)/factor/scale
-    checks = validate(data,sample,scale,sigma)
+    checks = validate(data,sample,scale,sigma) if '--matched' in sys.argv else []
     if len(checks)>=3:
         sigma = np.sqrt(sigma**2+(target**2-np.median(checks)**2)/(factor*scale)**2)
         checks = validate(data,sample,scale,sigma)
-    for mode in ["native","matched"]:
+    for mode in (["native","matched"] if "--matched" in sys.argv else ["native"]):
         step = .75 if mode=="matched" or b=="spitzer" else .1
         r = np.arange(int(1.2*R/step)+1)*step
         along = np.r_[-r[:0:-1],r]
-        n = round(row.width_arcsec/scale)
-        across = ((np.arange(n)+.5)/n-.5)[:,None]*row.width_arcsec
+        width = row[b+"_width_arcsec"]
+        n = int(row.width_pixels)
+        assert n == 3 and np.isclose(width,3*scale,rtol=.005)
+        across = np.array([-1.,0.,1.])[:,None]*(width/3)
         sky = centre.spherical_offsets_by((along*s+across*c)*u.arcsec,
                                           (along*c-across*s)*u.arcsec)
         x,y = w.world_to_pixel(sky)
@@ -155,11 +157,11 @@ def extract(row,b):
             ref = np.nan
         frame = pd.DataFrame(dict(galaxy=row.galaxy,band=b,mode=mode,
             radius_arcsec=r,r_over_bar=r/R,minus=minus,plus=plus,mean=mean,
-            unit=h["BUNIT"],reference=ref,relative_mean=mean/ref))
+            width_pixels=n,width_arcsec=width,unit=h["BUNIT"],reference=ref,relative_mean=mean/ref))
         profiles.append(frame)
         inside = r<=R
         diagnostics.append(dict(galaxy=row.galaxy,band=b,mode=mode,
-            centre=row[b+"_centre_method"],width_arcsec=row.width_arcsec,
+            centre=row[b+"_centre_method"],width_arcsec=width,
             radial_step=step,across_samples=n,source_count=len(sample),
             input_fwhm=fwhm,target_fwhm=target if mode=="matched" else None,
             smoothing_sigma_px=sigma if mode=="matched" else 0,
@@ -181,7 +183,7 @@ table = pd.read_csv(out/"bar_profiles.csv")
 summary = pd.read_csv(out/"resolution_checks.csv")
 table = table[table["mode"]=="native"]
 native = summary[summary["mode"]=="native"]
-assert len(native)==18 and (native.smoothing_sigma_px==0).all()
+assert (native.across_samples==3).all() and len(native)==18 and (native.smoothing_sigma_px==0).all()
 table.to_csv(out/"native_profiles.csv",index=False)
 matplotlib.rcParams["path.simplify"] = False
 colors = ["#b44a17","#125ba1","#47795b"]
@@ -189,13 +191,15 @@ from PIL import Image
 from io import BytesIO
 plots = {}
 figall, grid = plt.subplots(3,2,figsize=(12,12),layout="constrained")
-figall.suptitle("Projected bar profiles   /   Native resolution",fontsize=18,weight="bold")
+detail,zoom = plt.subplots(3,2,figsize=(12,12),layout="constrained")
+detail.suptitle("Central 12″   •   Native sampling   •   Three-pixel strips",fontsize=17,weight="bold")
+figall.suptitle("Native bar profiles   •   Spitzer 2.25″ and Euclid 0.30″ strips",fontsize=18,weight="bold")
 for j,row in master.iterrows():
     name = row.galaxy
     fig, axes = plt.subplots(4,1,figsize=(11,13),layout="constrained",sharex=True)
-    fig.suptitle(f"{name}   •   Native resolution   •   PA {row.bar_pa_deg:g}°     •     Bar radius {row.projected_radius_arcsec:g}″"
+    fig.suptitle(f"{name}   •   3-pixel cuts   •   PA {row.bar_pa_deg:g}°     •     Bar radius {row.projected_radius_arcsec:g}″"
                  + ("     •     Spitzer centre transferred" if name=="NGC1808" else ""),
-                 fontsize=17, weight="bold")
+                 fontsize=14, weight="bold")
     subset = table[table.galaxy==name]
     for i,b in enumerate(bands):
         p = subset[subset.band==b]
@@ -208,6 +212,12 @@ for j,row in master.iterrows():
         assert len(p)>1 and np.allclose(p["mean"],(p.plus+p.minus)/2,equal_nan=True,rtol=1e-5,atol=1e-6)
         if i<2:
             assert p.loc[p.r_over_bar<=1,"mean"].notna().all()
+            z = zoom.flat[j]
+            distance = x*row.projected_radius_arcsec
+            keep = abs(distance)<=6.001
+            z.plot(distance[keep],y[keep]/p.reference.iloc[0],color=colors[i],
+                   label=labels[i]+["   0.75″ steps","   0.10″ steps"][i],
+                   lw=1.1,marker="o",ms=4 if i==0 else 1.8)
             for ax in [axes[0],grid.flat[j]]:
                 ax.plot(x,y/p.reference.iloc[0],color=colors[i],label=labels[i],lw=1.35 if i==0 else 1.0)
                 ax.set_yscale("log")
@@ -234,12 +244,18 @@ for j,row in master.iterrows():
             ax.axvline(end,ls="--",color="#69798c",lw=1)
         ax.grid(alpha=.18)
         ax.spines[["right","top"]].set_visible(False)
+    z.set(xlim=(-6,6),yscale="log",xlabel="Signed distance from centre (arcsec)",
+          ylabel="Relative intensity",title=grid.flat[j].get_title())
+    z.grid(alpha=.18)
+    z.legend(frameon=False,fontsize=9)
     plots[f"{name}.png"] = BytesIO()
     fig.savefig(plots[f"{name}.png"],format="png",dpi=160)
     plt.close(fig)
 plots["comparison.png"] = BytesIO()
 figall.savefig(plots["comparison.png"],format="png",dpi=170)
 plt.close(figall)
+detail.savefig(out/"central_detail.png",dpi=180)
+plt.close(detail)
 assert len(plots)==7
 for buffer in plots.values():
     with Image.open(buffer) as im:
@@ -251,11 +267,12 @@ for filename, buffer in plots.items():
 print(len(table),"radial rows validated")
 
 metrics = []
-for name, g in table[table["mode"]=="matched"].groupby("galaxy"):
-    p = g.pivot(index="r_over_bar",columns="band",values="relative_mean")
-    ratio = p.euclid_vis / p.spitzer
+for name, g in table.groupby("galaxy"):
+    sp = g[g.band=="spitzer"].set_index("r_over_bar")
+    vis = g[g.band=="euclid_vis"]
+    ratio = np.interp(sp.index,vis.r_over_bar,vis.relative_mean)/sp.relative_mean
     bar = ratio.loc[.3:1.]
-    metrics.append(dict(galaxy=name,central_VIS_over_Spitzer=ratio.iloc[0],
+    metrics.append(dict(galaxy=name,mode="native",central_VIS_over_Spitzer=ratio.iloc[0],
                         median_absolute_percent_difference_03_to_10=100*(bar-1).abs().median(),
                         paired_bins=len(bar)))
 if "--plots-only" not in sys.argv:
@@ -266,37 +283,17 @@ then repeat without the flag. Uses projected_geometry/master_geometry.csv.
 Original FITS unchanged. No sky subtraction, foreground masking or deprojection.
 
 ## Reading the plots
-All seven PNGs use native_profiles.csv samples only, with no Gaussian
-smoothing or common-grid resampling. The full bar_profiles.csv retains
-the earlier matched rows for reference. shape_comparison.csv describes
-the historical matched profiles only.
-The two dashed lines mark the catalogue bar ends at −1 and +1. Zero is the
-centre. Positive distances follow the catalogue PA east of north. Negative
-distances show the opposite side. Each plotted point uses its own side.
-The aperture is 2.25 arcsec wide, sampled at equal subinterval midpoints using
-bilinear interpolation. Native radial steps are 0.75 arcsec for Spitzer and
-0.10 arcsec for Euclid. Matched steps are 0.75 arcsec to about 1.2 bar radii.
-bar_profiles.csv keeps the linear intensities in FITS units. For shape overlays
-both sides share one divisor per band and resolution, the median of the
-two-sided mean from 0.5 to 0.9 bar radii. This preserves asymmetry.
-shape_comparison.csv still compares the original folded mean
-curves using VIS divided by Spitzer. It reports the central ratio and median
-absolute percentage deviation from unity from 0.3 through 1 bar radius.
-These are descriptive quantities, not calibrated colours or significance tests.
-
-## Resolution and limitations
-compact_sources.csv lists candidate Gaussian core fits, not confirmed stars.
-resolution_checks.csv gives median input FWHM in arcseconds, Gaussian kernel
-sigma in pixels and post-smoothing median FWHM in arcseconds. Each 2D kernel
-starts from the quadrature difference to 3 arcsec. With at least three good
-post-smoothing fits the kernel variance is corrected once and measured again.
-Up to 15 sources per field were checked using the same candidate pool used for
-tuning. This approximates core widths only. Wings, noise and sensitivity remain
-unmatched. Adjacent samples are correlated. No noise uncertainties are inferred.
-NGC4133 VIS has only one validation source. NGC1808 uses the transferred Spitzer
-centre. Stage 2 Spitzer SIP sensitivity reaches 0.85 arcsec for NGC1808.
-H zero fills are treated as absent. Missing pixels propagate through the full
-smoothing kernel and aperture. Blanks denote unavailable values. All H centres
-are missing. NGC1640 and NGC4133 H have no successful post-smoothing checks.
-Use H segments only as diagnostics.
+Plots use native samples without Gaussian smoothing. For each location the
+mean uses three bilinear samples at offsets −1, 0 and +1 image pixel across
+the bar. The strip is 2.25″ wide for Spitzer and 0.30″ for Euclid. Along the
+bar the steps are 0.75″ and 0.10″ respectively. The extra central_detail.png
+marks samples within ±6″. Pixel sampling differs from optical resolution.
+Positive distances follow the adopted PA. Dashed lines mark both bar ends.
+Both sides share one divisor per band, the median of paired means at
+0.5–0.9 bar radii. For shape_comparison.csv only, interpolate the native VIS
+folded mean onto Spitzer radii and measure the median absolute percentage
+difference relative to Spitzer at 0.3–1.0 bar radii. The central ratio uses
+the normalised intensities. Different apertures, wavelengths, PSFs and noise
+all affect differences. NGC1808 uses the transferred centre. H gaps remain.
+The optional --matched mode additionally writes smoothed rows in bar_profiles.csv.
 """,encoding="utf-8")

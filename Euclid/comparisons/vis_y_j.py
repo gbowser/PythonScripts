@@ -14,16 +14,20 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"DR1/galaxy_cutouts"))
 from Galaxy_image_remote import download_cutout, autostretch
 
 base = Path(sys.argv[1])
-out = base/"VIS_Y_J"
-(out/"fits").mkdir(exist_ok=True, parents=True)
+inputs = base/"VIS_Y_J"
+out = base/"VIS_H_Y_J"
+(inputs/"fits").mkdir(exist_ok=True, parents=True)
+out.mkdir(exist_ok=True)
 master = pd.read_csv(base/"projected_geometry/master_geometry.csv").merge(
     pd.read_csv(base/"three_panel_manifest.csv")[["galaxy","field_arcsec"]],on="galaxy")
 master["tile"] = master.euclid_vis_fits.str.extract(r"VIS_(\d+)")[0]
-bands = ["VIS","Y","J"]
+bands = ["VIS","H","Y","J"]
 
 
 def path(row,b):
-    return Path(row.euclid_vis_fits) if b=="VIS" else out/"fits"/f"{row.galaxy}_DR1_R2_{b}_{row.tile}.fits"
+    if b in ("VIS","H"):
+        return Path(getattr(row,"euclid_"+b.lower()+"_fits"))
+    return inputs/"fits"/f"{row.galaxy}_DR1_R2_{b}_{row.tile}.fits"
 
 
 def cloud(row,b,item,dest):
@@ -78,7 +82,7 @@ if "--download" in sys.argv:
     WHERE release_name='DR1_R2' AND product_type='DpdMerBksMosaic'
     AND category='SCIENCE' AND filter_name IN ('NIR_Y','NIR_J')
     AND tile_index IN ("""+",".join(master.tile)+")"
-    meta = out/"esa_products.csv"
+    meta = inputs/"esa_products.csv"
     if not meta.exists():
         response = requests.post("https://eas.esac.esa.int/tap-server/tap/sync",
             data=dict(REQUEST="doQuery",LANG="ADQL",FORMAT="csv",QUERY=query),timeout=60)
@@ -106,7 +110,7 @@ if "--download" in sys.argv:
             print(dest.name,h["FILTER"],h["NAXIS1"])
         except Exception as e:
             print(dest.name,str(e)[:200])
-    jobs = [(row,b) for row in master.itertuples() for b in bands[1:]]
+    jobs = [(row,b) for row in master.itertuples() for b in ("Y","J")]
     if "--cloud" in sys.argv:
         jobs = [(row,b) for row,b in jobs if row.galaxy+b in sys.argv]
     with ThreadPoolExecutor(3) as pool:
@@ -121,7 +125,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 
 plt.rcParams.update({"path.simplify":False,"font.size":11,"axes.spines.top":False,
                      "axes.spines.right":False,"pdf.compression":6})
-colours = {"VIS":"#164778","Y":"#c35617","J":"#008477"}
+colours = {"VIS":"#164778","H":"#a33880","Y":"#c35617","J":"#008477"}
 previous = pd.read_csv(base/"projected_profiles/native_profiles.csv")
 previous = previous[previous.band=="euclid_vis"]
 checks, frames = [], []
@@ -140,7 +144,7 @@ def process(row,b,centre,ax):
                 centre_ra=centre.ra.deg,centre_dec=centre.dec.deg,x0=x,y0=y,
                 centre_value=data[y,x],pixel_arcsec=scale,unit=h["BUNIT"],
                 radius_arcsec=row.projected_radius_arcsec,pa_deg=row.bar_pa_deg,
-                width_arcsec=row.width_arcsec,field_arcsec=row.field_arcsec)
+                width_arcsec=row.euclid_vis_width_arcsec,field_arcsec=row.field_arcsec)
     # Screen connected zero regions near the nucleus, with 4-neighbour connectivity.
     zero = data==0
     labels,n = ndi.label(zero)
@@ -168,8 +172,9 @@ def process(row,b,centre,ax):
     s,c = np.sin(pa),np.cos(pa)
     r = np.arange(int(1.2*R/.1)+1)*.1
     along = np.r_[-r[:0:-1],r]
-    n = round(row.width_arcsec/row.euclid_vis_scale_arcsec)
-    across = ((np.arange(n)+.5)/n-.5)[:,None]*row.width_arcsec
+    n = int(row.width_pixels)
+    assert n == 3 and np.isclose(row.euclid_vis_width_arcsec,3*scale,rtol=.005)
+    across = np.array([-1.,0.,1.])[:,None]*(row.euclid_vis_width_arcsec/3)
     sky = centre.spherical_offsets_by((along*s+across*c)*u.arcsec,
                                       (along*c-across*s)*u.arcsec)
     px,py = w.world_to_pixel(sky)
@@ -197,6 +202,7 @@ def process(row,b,centre,ax):
           info.get("circle_radius"),info["valid_bar_fraction"])
     frames.append(pd.DataFrame(dict(galaxy=row.galaxy,band=b,signed_arcsec=along,
         r_over_bar=along/R,intensity=line,unit=h["BUNIT"],relative=line/ref,
+        width_pixels=n,width_arcsec=row.euclid_vis_width_arcsec,
         valid_fraction=np.isfinite(values).mean(axis=0))))
     return along/R,line/ref
 
@@ -212,7 +218,7 @@ def profile(ax,curves,b):
         ax.axvline(loc,color="#8693a4",ls="--" if loc else "-",lw=.8)
     ax.set_ylabel("Relative intensity")
     ax.grid(alpha=.14)
-    ax.legend(frameon=False,fontsize=10,loc="upper left")
+    ax.legend(frameon=False,fontsize=9,loc="upper left")
 
 
 if "--partial" in sys.argv:
@@ -231,24 +237,24 @@ assert all(path(row,b).exists() for row in master.itertuples() for b in bands)
 for folder in ["images","profiles"]:
     (out/folder).mkdir(exist_ok=True)
 A4 = (11.6929,8.2677)
-overview,grid = plt.subplots(6,2,figsize=(11.69,16.54),layout="constrained",sharex=True)
-overview.suptitle("Euclid DR1   •   Native bar profiles",fontsize=18,weight="bold")
-with PdfPages(out/"Euclid VIS Y J images.pdf") as images, PdfPages(out/"Euclid VIS comparisons.pdf") as book:
+overview,grid = plt.subplots(6,3,figsize=(16.54,16.54),layout="constrained",sharex=True)
+overview.suptitle("Euclid DR1   •   Native bar profiles   •   3-pixel strips (0.30″)",fontsize=18,weight="bold")
+with PdfPages(out/"Euclid VIS H Y J images.pdf") as images, PdfPages(out/"Euclid VIS H Y J profiles.pdf") as book:
     pages = []
     for j,row in enumerate(master.itertuples()):
         w = WCS(fits.getheader(path(row,"VIS"))).celestial
         centre = w.pixel_to_world(row.euclid_vis_x0,row.euclid_vis_y0)
-        fig,axs = plt.subplots(1,3,figsize=A4)
+        fig,axs = plt.subplots(1,4,figsize=A4)
         fig.subplots_adjust(left=.025,right=.975,wspace=.05,bottom=.16,top=.82)
-        fig.text(.5,.848,row.galaxy,ha="center",weight="bold",fontsize=23)
-        fig.text(.5,.19,f"Field {row.field_arcsec:.1f}″   •   North up, east left   •   Independent display stretches",
+        fig.text(.5,.78,row.galaxy,ha="center",weight="bold",fontsize=23)
+        fig.text(.5,.25,f"Field {row.field_arcsec:.1f}″   •   North up, east left   •   Independent display stretches",
                  ha="center",color="#34455a")
         curves = {b:process(row,b,centre,ax) for b,ax in zip(bands,axs)}
         fig.savefig(out/"images"/(row.galaxy+".png"),dpi=240)
         images.savefig(fig,dpi=240)
         plt.close(fig)
-        fig,axs = plt.subplots(2,1,figsize=A4,layout="constrained",sharex=True)
-        fig.suptitle(f"{row.galaxy}    •    Native resolution    •    PA {row.bar_pa_deg:g}°    •    Bar radius {row.projected_radius_arcsec:g}″",
+        fig,axs = plt.subplots(3,1,figsize=A4,layout="constrained",sharex=True)
+        fig.suptitle(f"{row.galaxy}    •    3-pixel strip (0.30″)    •    PA {row.bar_pa_deg:g}°    •    Bar radius {row.projected_radius_arcsec:g}″",
                      weight="bold",fontsize=16)
         for i,b in enumerate(bands[1:]):
             profile(axs[i],curves,b)
@@ -275,16 +281,18 @@ pd.DataFrame(checks).to_csv(out/"coverage.csv",index=False)
 (out/"README.md").write_text("""# Euclid DR1_R2 projected bar comparisons
 Reproduce with Euclid/comparisons/vis_y_j.py and the parent folder as argument,
 first with --download then without. ESA MER background-subtracted science
-cutouts. See esa_products.csv and coverage.csv for provenance. For interrupted
+cutouts. VIS and H paths come from projected_geometry/master_geometry.csv.
+See ../VIS_Y_J/esa_products.csv and coverage.csv for provenance. For interrupted
 ESA transfers use --download --cloud NGC1291Y (replace the identifier as
 needed) for the matching IRSA mosaic. First valid distances in coverage.csv
 are the innermost complete aperture samples on each side, in arcseconds.
 Images use the same sky field in all bands and independent AutoSTF display
-stretches. Only VIS versus Y and VIS versus J are plotted.
+stretches. H, Y and J are each compared with VIS.
 All profiles use the adopted VIS sky position, including the transferred
 NGC1808 position. Signed distances follow the adopted projected PA towards
 the positive end. Dashed lines indicate catalogue bar ends. Native 0.1″ steps,
-2.25″ full aperture and bilinear interpolation. No extra sky subtraction,
+0.30″ full strip. Average three bilinear samples at offsets −1, 0 and +1
+mosaic pixel across the bar. No extra sky subtraction,
 PSF smoothing, deprojection, source masks or gap filling. Exact zeros and
 nonfinite samples invalidate the affected aperture, conservatively.
 For relative intensity both sides use the median of available opposite-side

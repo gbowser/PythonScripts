@@ -619,7 +619,7 @@ with Dropbox MSc Research root as argument. In research
 `Euclid/comparisons/spitzer_peak_shoulders/projected_geometry` checked
 `master_geometry.csv` (6), `centre_and_end_checks.csv` (18) and visually
 reviewed six PNGs. Zero-based pixels, PA east of north, provisional 2.25″
-full projected width. No background changes, masks or defect analysis.
+full projected width in original run only. No background changes, masks or defect analysis.
 All 36 ends in frame, 95–105% radius strips fully finite/nonzero except
 NGC1291 H minus end. Compared 4″/9″ rotational symmetry fits (accept
 spread ≤0.5″ and displacement ≤1.5″). NGC1808 VIS unstable even at
@@ -630,7 +630,7 @@ In `Shoulder_Recognition_Erwin/Objective_1/geometry_comparison_20261203/geometry
 all six have catalogue disc PA, Salo ellipticity, projected bar PA and radius,
 but null ref_inc. Thin-disc inclinations provisional.
 
-12 December stages 3–4. Ran `Euclid/comparisons/extract_dr1_bars.py`
+12 December stages 3–4 (historical fixed angular width). Ran `Euclid/comparisons/extract_dr1_bars.py`
 with research root and --measure then without flag. Research
 `Euclid/comparisons/spitzer_peak_shoulders/projected_profiles` contains
 README, comparison.png, six individual PNGs, bar_profiles.csv (11,342
@@ -661,14 +661,31 @@ Verified seven A4 pages and reviewed rendered thumbnails, comparison first
 then the six individual native plots in ascending NGC order.
 
 12 December. Ran `Euclid/comparisons/vis_y_j.py` against research
-`Euclid/comparisons/spitzer_peak_shoulders`. Subfolder `VIS_Y_J` has
-12 DR1_R2 cutouts (NGC1291 Y/J via IRSA, others ESA), coverage.csv,
-native_profiles.csv (26,832 signed samples), PNGs and two PDFs.
-Verified six VIS profiles against earlier native data, inspected all
-six image and seven profile pages. VIS versus Y and VIS versus J only,
-same adopted VIS sky centres, 2.25″ aperture, no smoothing. All 12
-infrared nuclei zero, gaps retained. NGC1291 and NGC1808 most incomplete.
-No large thin 102″ nuclear arc confirmed. DQ cause remains unresolved.
+`Euclid/comparisons/spitzer_peak_shoulders`. Retained only 12 DR1_R2
+cutouts and esa_products.csv in VIS_Y_J (NGC1291 Y/J via IRSA, others
+ESA). Replaced three-band outputs with VIS_H_Y_J/coverage.csv,
+native_profiles.csv (35,776 signed samples), 13 PNGs and two PDFs.
+Verified all VIS/Y/J rows unchanged and inspected six landscape image
+pages and seven profile pages. VIS versus H, Y and J separately at
+adopted VIS sky centres, no smoothing. All 18 infrared
+nuclei zero, gaps retained. DQ cause remains unresolved.
+
+Current 12 December standard supersedes fixed angular width above. Re-ran
+prepare_dr1_bars.py, extract_dr1_bars.py (native by default), then vis_y_j.py.
+Three bilinear samples at −1, 0, +1 mosaic pixels across each bar, full
+width 2.25″ Spitzer and 0.30″ Euclid. Same output locations. Prior CSVs
+and notes under historical_2p25_arcsec. Verified strip widths on 9,548
+and 35,776 rows, unchanged Spitzer samples, consistent VIS, reviewed
+20 PDF pages and six overlays. projected_profiles/central_detail.png
+marks ±6″ native sampling. shape_comparison.csv now uses folded native
+profiles with VIS interpolated at Spitzer radii for statistics only.
+Pixel sampling alone does not measure optical resolution.
+Checked Spitzer smoothness. All seven embedded PDF images match their
+PNGs in RGB. Independently evaluated bilinear FITS weights at 1,190
+signed positions, max relative error <0.0002%. Rendered and reviewed
+projected_profiles/Spitzer_sampling_check.pdf (also PNG). At 0.3–1.0
+Rbar the centre-only bilinear median absolute difference from three
+samples is 0.33–0.64% except NGC4133 (2.16%). No profile changes.
 
 - Descrambled the Erwin and Debattista bar-profile files for the 182-galaxy
   Erwin et al. (2023) S4G sample. There are 55 secure P+Sh calls from both
