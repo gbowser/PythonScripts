@@ -1,6 +1,27 @@
 # Project handover
 
-Last updated: 10 December 2026.
+Last updated: 12 December 2026.
+
+Added same-stem Excel companions only for galaxy manifests with more than
+100 data rows, excluding the header: nine in PythonScripts and nine in
+Dropbox MSc Research. This includes the S4G geometry manifest and the
+DR1 all-qualifying detail and summary, each with 166,553 data rows.
+Verified saved row counts where available, sample cell values and types,
+and text preservation for long identifiers. Removed all 1,424 out-of-scope
+companions from the interrupted broader pass, including its empty partial
+file. Verified that all 18 newly created companion workbooks meet the rule.
+Existing CSVs and pre-existing workbooks were preserved.
+
+Saved `Shoulder_Recognition_Erwin/Objective_1/Objective 1 Work Sequence and
+Progress Tracker.docx` in Dropbox research. Preserved all 32 Work Sequence
+sentences, six stages and timings from the existing Programme of Work.
+Added per-task completion evidence, status and evidence locations,
+stage checks and weekly update lines. Statuses reflect saved evidence
+reviewed on 11 December. Verified task wording, rendered all six pages
+in Word and verified the Dropbox copy by hash.
+Added explicit yellow-highlighted outstanding actions for all 29 open
+tasks and highlighted the six stage summaries. Preserved task wording
+and evidence, checked all six rendered pages and verified the saved copy.
 
 Added Cohen’s kappa in place to the four Erwin Objective 1 Word results
 reports, the classifier confusion matrices workbook (12 square matrices),
@@ -593,6 +614,62 @@ apertures and wavelengths when comparing profiles.
 
 ## Peak & Shoulders Spitzer–Euclid comparisons — 28 November 2026
 
+12 December 2026 stages 1–2. Ran `Euclid/comparisons/prepare_dr1_bars.py`
+with Dropbox MSc Research root as argument. In research
+`Euclid/comparisons/spitzer_peak_shoulders/projected_geometry` checked
+`master_geometry.csv` (6), `centre_and_end_checks.csv` (18) and visually
+reviewed six PNGs. Zero-based pixels, PA east of north, provisional 2.25″
+full projected width. No background changes, masks or defect analysis.
+All 36 ends in frame, 95–105% radius strips fully finite/nonzero except
+NGC1291 H minus end. Compared 4″/9″ rotational symmetry fits (accept
+spread ≤0.5″ and displacement ≤1.5″). NGC1808 VIS unstable even at
+12–35″, transferred Spitzer centre to VIS and H. Other H centres from
+VIS except NGC4133 surrounding light. Spitzer SIP retained despite absent
+CTYPE suffix, sensitivity up to 0.85″ at NGC1808. Check before precision work.
+In `Shoulder_Recognition_Erwin/Objective_1/geometry_comparison_20261203/geometry_results.json`
+all six have catalogue disc PA, Salo ellipticity, projected bar PA and radius,
+but null ref_inc. Thin-disc inclinations provisional.
+
+12 December stages 3–4. Ran `Euclid/comparisons/extract_dr1_bars.py`
+with research root and --measure then without flag. Research
+`Euclid/comparisons/spitzer_peak_shoulders/projected_profiles` contains
+README, comparison.png, six individual PNGs, bar_profiles.csv (11,342
+rows checked for means, matched grids and Spitzer/VIS completeness),
+compact_sources.csv, resolution_checks.csv and shape_comparison.csv.
+Reviewed plots. All six VIS/Spitzer pairs complete through Rbar. H has no
+valid centres, keep segments diagnostic only. Gaussian 3″ target, 0.75″
+matched spacing, measured Spitzer/VIS cores 2.976–3.033″ using tuning
+sources (only one NGC4133 VIS check). Wings and noise unmatched.
+Normalisation by each 0.5–0.9 Rbar median anchors shape comparisons.
+Replaced all seven single-sided plots via --plots-only with signed
+profiles from −1.2 to +1.2 Rbar. Verified PNG integrity, one centre per
+curve and visually checked comparison.png. CSVs retain folded statistics.
+Replotted all seven PNGs at native resolution only with --plots-only.
+Verified PNG integrity, zero Gaussian smoothing in 18 native records,
+0.75″ Spitzer and 0.10″ Euclid sampling. native_profiles.csv contains
+9,548 rows. Original 2.25″ aperture retained. shape_comparison.csv
+still describes the historical matched run. No Stage 5 SRA run yet.
+H arc investigation. All six selected H FITS have exact zero at rounded
+adopted centre. Algebraic circles fitted to largest connected zero regions
+within ±5.5″ of centre give radii 102.1″ (NGC0986), 100.8″ (NGC1350)
+and 105.3″ (NGC1640). Consistent with Jahnke et al. 2025 §5.3.5
+wheel ghosts (102″), extrapolating stars to nuclei. Polenta et al.
+arXiv:2611.16119 p11 says no dedicated DR1 arc masking. Zero-fill
+mechanism unconfirmed pending RMS and exposure DQ checks.
+Saved `Spitzer and Euclid - Native bar profiles.pdf` in projected_profiles.
+Verified seven A4 pages and reviewed rendered thumbnails, comparison first
+then the six individual native plots in ascending NGC order.
+
+12 December. Ran `Euclid/comparisons/vis_y_j.py` against research
+`Euclid/comparisons/spitzer_peak_shoulders`. Subfolder `VIS_Y_J` has
+12 DR1_R2 cutouts (NGC1291 Y/J via IRSA, others ESA), coverage.csv,
+native_profiles.csv (26,832 signed samples), PNGs and two PDFs.
+Verified six VIS profiles against earlier native data, inspected all
+six image and seven profile pages. VIS versus Y and VIS versus J only,
+same adopted VIS sky centres, 2.25″ aperture, no smoothing. All 12
+infrared nuclei zero, gaps retained. NGC1291 and NGC1808 most incomplete.
+No large thin 102″ nuclear arc confirmed. DQ cause remains unresolved.
+
 - Descrambled the Erwin and Debattista bar-profile files for the 182-galaxy
   Erwin et al. (2023) S4G sample. There are 55 secure P+Sh calls from both
   classifiers, six secure calls from just one, and four tentative-only calls.
@@ -615,6 +692,9 @@ apertures and wavelengths when comparing profiles.
   AutoSTF (shadows -2.8, target 0.25) separately to each panel. Visually checked
   all six PNGs and verified 2125 × 1216 pixels at 300 dpi, 12 pt Calibri, and
   at least 99.88% finite pixels per panel. Place at 180 mm wide on A4 portrait.
+- 12 December. Saved reordered copies under `png_three_panel/VIS_middle`
+  with `Spitzer - Euclid VIS - Euclid H.pdf`. Verified panel pixels against
+  originals and reviewed all six rendered A4 landscape pages in NGC order.
 - Added six three-panel variants under `png_three_panel` in the same research
   folder, with galaxy-name titles and Spitzer 3.6um, Euclid (H), and Euclid (VIS)
   labels. The `three_panel_manifest.csv` records all three input FITS and the
